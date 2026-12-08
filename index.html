@@ -203,7 +203,12 @@ function sendTo(page, steps, apply, job){
     const id='j'+(++SEQ); PENDING[id]={job,resolve:res}; job.state='run'; job.text='Envoi…'; renderJobs(JOBS);
     const fr=document.getElementById('frame-'+page);
     fr.contentWindow.postMessage({type:'genin:load',page,id,steps,apply},'*');
-    setTimeout(()=>{ if(PENDING[id]){ job.state='err'; job.text='✗ Pas de réponse de l\'onglet (page non chargée ?)'; delete PENDING[id]; renderJobs(JOBS); res(false); } }, 330000);
+    const t0=Date.now();
+    const wd=setInterval(()=>{
+      const p=PENDING[id]; if(!p){ clearInterval(wd); return; }
+      const silent = job.text==='Envoi…' && Date.now()-t0>20000;   // aucune réponse de l'onglet : page absente ou non chargée
+      if(silent || Date.now()-t0>330000){ clearInterval(wd); job.state='skip'; job.text= silent ? '⚠ Onglet non disponible (page absente ?) : étape ignorée' : '✗ Pas de réponse de l\'onglet'; delete PENDING[id]; renderJobs(JOBS); res(false); }
+    },2000);
   });
 }
 let RUNNING=false;
