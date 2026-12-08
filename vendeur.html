@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>/* Stockage local persistant (IndexedDB) quand l'hébergeur n'en fournit pas */
+if(!window.storage){(function(){let db;const open=()=>db||(db=new Promise((res,rej)=>{const r=indexedDB.open('genin-store',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));
+const tx=(m,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',m);const q=f(t.objectStore('kv'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);}));
+const P=location.pathname.split('/').pop()||'index.html';const K=k=>P+'::'+k;
+window.storage={get:async k=>{const v=await tx('readonly',s=>s.get(K(k)));return v===undefined?null:{key:k,value:v};},set:async(k,v)=>{await tx('readwrite',s=>s.put(v,K(k)));return{key:k,value:v};},delete:async k=>{await tx('readwrite',s=>s.delete(K(k)));return{key:k,deleted:true};}};})();}
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mes livraisons — Genin Automobiles</title>
